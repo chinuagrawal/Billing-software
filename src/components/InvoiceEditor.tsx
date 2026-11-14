@@ -79,6 +79,7 @@ export function InvoiceEditor({
       await execute({
         type: 'saveInvoice',
         issue,
+        expectedItemUpdateId: initial?.lastDraftItemUpdate?.id ?? null,
         invoice: {
           id: invoiceId,
           number: 'DRAFT',

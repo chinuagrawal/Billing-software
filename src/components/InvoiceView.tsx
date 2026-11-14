@@ -8,6 +8,7 @@ import { InvoiceDocument } from './InvoiceDocument';
 import { resolveTemplate } from '../lib/invoiceTemplates';
 import { InvoiceFileActions } from './InvoiceFileActions';
 import { invoiceFilename } from '../lib/invoiceFiles';
+import { draftUpdateDate } from '../lib/draftItemHistory';
 export function InvoiceView({
   invoice,
   onEdit,
@@ -27,6 +28,15 @@ export function InvoiceView({
   const [reopenReason, setReopenReason] = useState('');
   const [unfiled, setUnfiled] = useState(false);
   const i = invoice;
+  const lastUpdate = i.lastDraftItemUpdate;
+  const itemHistory = [
+    ...(lastUpdate ? [lastUpdate] : []),
+    ...data.audit.flatMap(({ draftItemUpdate }) =>
+      draftItemUpdate?.invoiceId === i.id && draftItemUpdate.id !== lastUpdate?.id
+        ? [draftItemUpdate]
+        : [],
+    ),
+  ];
   const template = resolveTemplate(data.business.invoiceTemplate || i.business.invoiceTemplate);
   const filename = invoiceFilename(i, mode === 'demo');
   useEffect(() => {
@@ -120,6 +130,31 @@ export function InvoiceView({
           </span>
         </div>
       </section>
+      {i.status === 'draft' && (
+        <section className="invoice-draft-history no-print" aria-label="Draft item history">
+          <h3>Draft item history</h3>
+          {itemHistory.length ? (
+            itemHistory.map((update, index) => (
+              <details key={update.id} open={index === 0 || undefined}>
+                <summary>
+                  {index === 0 ? 'Last update · ' : ''}
+                  {draftUpdateDate(update.at)}
+                </summary>
+                <ul>
+                  {update.changes.map((change, itemIndex) => (
+                    <li key={itemIndex}>
+                      <strong>{change.action === 'added' ? 'Added' : 'Removed'}</strong>{' '}
+                      {change.quantity} {change.unit} · {change.name}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ))
+          ) : (
+            <p>Item changes from your next save will appear here.</p>
+          )}
+        </section>
+      )}
       {reopen && (
         <div className="confirm-panel no-print">
           <strong>Reopen {i.number} as draft</strong>

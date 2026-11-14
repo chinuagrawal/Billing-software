@@ -3353,6 +3353,34 @@ tbody tr:hover {
   border: 1px solid #e1e7da;
   border-radius: 8px;
 }
+.invoice-draft-history {
+  margin: 0 24px 16px;
+  padding: 14px 16px;
+  border: 1px solid #e1e7da;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.invoice-draft-history h3 {
+  margin: 0 0 9px;
+  font-size: 14px;
+}
+.invoice-draft-history details {
+  padding: 7px 0;
+  border-top: 1px solid #e1e7da;
+}
+.invoice-draft-history summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.invoice-draft-history ul {
+  margin: 6px 0 0;
+  padding-left: 20px;
+}
+@media (max-width: 700px) {
+  .invoice-draft-history {
+    margin-inline: 16px;
+  }
+}
 .invoice-payment-summary > small { display: block; color: #687764; margin-bottom: 8px; }
 .invoice-payment-summary > div { display: flex; flex-wrap: wrap; gap: 14px 32px; }
 .invoice-payment-summary span { display: flex; align-items: center; gap: 10px; font-size: 12px; }

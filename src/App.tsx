@@ -498,6 +498,7 @@ export default function App() {
                           number: 'DRAFT',
                           status: 'draft',
                           paid: 0,
+                          lastDraftItemUpdate: undefined,
                           createdAt: new Date().toISOString(),
                         }
                       : selectedInvoice,

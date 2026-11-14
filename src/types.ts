@@ -59,7 +59,19 @@ export interface LineItem {
   discount: number;
   gst: number;
 }
+export interface DraftItemChange {
+  name: string;
+  unit: string;
+  quantity: number;
+  action: 'added' | 'removed';
+}
+export interface DraftItemUpdate {
+  id: string;
+  at: string;
+  changes: DraftItemChange[];
+}
 export interface Invoice {
+  lastDraftItemUpdate?: DraftItemUpdate;
   roundOff?: number;
   id: string;
   number: string;
@@ -87,6 +99,7 @@ export interface Payment {
   reference: string;
 }
 export interface Audit {
+  draftItemUpdate?: DraftItemUpdate & { invoiceId: string };
   id: string;
   action: string;
   detail: string;
@@ -113,7 +126,7 @@ export type Command =
       costCorrection?: { previousCost: number; reason: string };
     }
   | { type: 'saveBusiness'; business: Business }
-  | { type: 'saveInvoice'; invoice: Invoice; issue: boolean }
+  | { type: 'saveInvoice'; invoice: Invoice; issue: boolean; expectedItemUpdateId?: string | null }
   | { type: 'payment'; payment: Payment }
   | { type: 'void'; id: string }
   | { type: 'deleteDraft'; id: string }

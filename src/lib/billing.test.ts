@@ -599,15 +599,50 @@ it('releases the latest paid invoice number and reissues it exactly once', () =>
   expect(reissued.products[0].stock).toBe(issued.products[0].stock);
 });
 
-
 it('gives a released number to the next invoice and rejects release of older numbers', () => {
   const { state, invoice } = fixture();
   const first = applyCommand(state, { type: 'saveInvoice', invoice, issue: true });
-  const command = { type: 'reopenInvoice' as const, id: invoice.id, reason: 'Accidental issue', unfiledConfirmed: true as const };
+  const command = {
+    type: 'reopenInvoice' as const,
+    id: invoice.id,
+    reason: 'Accidental issue',
+    unfiledConfirmed: true as const,
+  };
   const draft = applyCommand(first, command);
-  const next = applyCommand(draft, { type: 'saveInvoice', invoice: { ...invoice, id: 'next-invoice' }, issue: true });
+  const next = applyCommand(draft, {
+    type: 'saveInvoice',
+    invoice: { ...invoice, id: 'next-invoice' },
+    issue: true,
+  });
   expect(next.invoices[0].number).toBe(first.invoices[0].number);
   const final = applyCommand(next, { type: 'saveInvoice', invoice, issue: true });
   expect(final.invoices[0].number).not.toBe(next.invoices[0].number);
   expect(() => applyCommand(final, { ...command, id: 'next-invoice' })).toThrow('latest invoice');
+});
+
+it('tracks net draft item changes against the previous save and protects newer changes', () => {
+  const { state, invoice } = fixture();
+  const extra = { ...line, productId: 'p2', name: 'Extra item', qty: 1 };
+  const baseline = { ...invoice, items: [...invoice.items, extra] };
+  state.invoices = [baseline]; // Existing draft without recorded history.
+  const command = {
+    type: 'saveInvoice' as const,
+    invoice: { ...invoice, items: [...invoice.items, { ...line, qty: 1 }] },
+    issue: false,
+    expectedItemUpdateId: null,
+  };
+  const saved = applyCommand(state, command);
+  const update = saved.invoices[0].lastDraftItemUpdate!;
+  expect(update.changes).toEqual([
+    { action: 'added', name: line.name, quantity: 1, unit: line.unit },
+    { action: 'removed', name: extra.name, quantity: 1, unit: extra.unit },
+  ]);
+  expect(saved.audit[0].draftItemUpdate).toEqual({ ...update, invoiceId: invoice.id });
+  expect(() => applyCommand(saved, command)).toThrow('items changed while it was open');
+  const noteOnly = applyCommand(saved, {
+    ...command,
+    invoice: { ...command.invoice, notes: 'Monthly account' },
+    expectedItemUpdateId: update.id,
+  });
+  expect(noteOnly.invoices[0].lastDraftItemUpdate).toEqual(update);
 });

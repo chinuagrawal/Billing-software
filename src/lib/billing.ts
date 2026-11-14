@@ -1,4 +1,5 @@
 import type { Invoice, LineItem, Workspace, Command, Business } from '../types';
+import { draftItemChanges } from './draftItemHistory';
 
 export const STATES: Record<string, string> = {
   '01': 'Jammu and Kashmir',
@@ -339,6 +340,13 @@ export function applyCommand(current: Workspace, command: Command): Workspace {
     const i = structuredClone(command.invoice),
       existing = state.invoices.find((x) => x.id === i.id);
     insist(!existing || existing.status === 'draft', 'An issued invoice cannot be edited.');
+    insist(
+      command.expectedItemUpdateId === undefined ||
+        command.expectedItemUpdateId === (existing?.lastDraftItemUpdate?.id ?? null),
+      'This draft’s items changed while it was open. Reopen it and review the latest items before saving.',
+    );
+    delete i.lastDraftItemUpdate;
+    if (existing?.lastDraftItemUpdate) i.lastDraftItemUpdate = existing.lastDraftItemUpdate;
     const reservedNumber =
       existing?.number && existing.number !== 'DRAFT' ? existing.number : undefined;
     insist(
@@ -440,7 +448,20 @@ export function applyCommand(current: Workspace, command: Command): Workspace {
     } else {
       i.status = 'draft';
       i.number = reservedNumber || 'DRAFT';
-      log('Draft saved', i.customer.name);
+      const changes = draftItemChanges(existing?.items ?? [], i.items);
+      if (changes.length) {
+        const update = { id: uid(), at: new Date().toISOString(), changes };
+        i.lastDraftItemUpdate = update;
+        state.audit.unshift({
+          id: update.id,
+          at: update.at,
+          action: 'Draft items updated',
+          detail: i.customer.name,
+          draftItemUpdate: { ...update, invoiceId: i.id },
+        });
+      } else {
+        log('Draft saved', i.customer.name);
+      }
     }
     state.invoices = [i, ...state.invoices.filter((x) => x.id !== i.id)];
   }

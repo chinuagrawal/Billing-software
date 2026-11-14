@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import type { Invoice, InvoiceTemplate } from '../types';
 import { dateLabel, invoiceTotals, money, paymentBalance, STATES, totals } from '../lib/billing';
 import { amountInWords, taxSummary } from '../lib/invoiceTemplates';
+import { draftUpdateDate } from '../lib/draftItemHistory';
 
 function LineItems({ invoice: i, classic }: { invoice: Invoice; classic: boolean }) {
   const sum = invoiceTotals(i);
@@ -252,6 +253,22 @@ function Notes({ invoice: i }: { invoice: Invoice }) {
   );
 }
 
+function LastDraftUpdate({ invoice }: { invoice: Invoice }) {
+  const update = invoice.lastDraftItemUpdate;
+  if (invoice.status !== 'draft' || !update) return null;
+  return (
+    <section className="bill-draft-update">
+      <h4>Last item update · {draftUpdateDate(update.at)}</h4>
+      {update.changes.map((change, index) => (
+        <p key={index}>
+          <strong>{change.action === 'added' ? 'Added' : 'Removed'}</strong> {change.quantity}{' '}
+          {change.unit} · {change.name}
+        </p>
+      ))}
+    </section>
+  );
+}
+
 export function InvoiceDocument({
   invoice: i,
   template,
@@ -352,6 +369,7 @@ export function InvoiceDocument({
           </section>
         </div>
         <LineItems invoice={i} classic={classic} />
+        <LastDraftUpdate invoice={i} />
         <div className="bill-summary-grid">
           <div>
             <TaxSummary invoice={i} />

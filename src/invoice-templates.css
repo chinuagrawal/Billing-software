@@ -275,6 +275,24 @@
 .bill-words p {
   font-size: 10px;
 }
+.bill-draft-update {
+  margin: 10px 0;
+  padding: 7px 9px;
+  border: 1px solid var(--bill-rule);
+  background: var(--bill-tint);
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+.bill-draft-update h4 {
+  margin-bottom: 4px;
+  color: var(--bill-accent);
+}
+.bill-draft-update p {
+  break-inside: avoid;
+}
+.bill-draft-update h4 {
+  break-after: avoid;
+}
 .bill-notes {
   margin-top: 16px;
   font-size: 10px;

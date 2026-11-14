@@ -45,10 +45,23 @@ describe('Shared print layout PDFs', () => {
     i.items = [{ ...i.items[0], qty: 1, price: 100.42, gst: 0, discount: 0 }];
     i.roundOff = -0.42;
     i.paid = 35;
+    i.lastDraftItemUpdate = {
+      id: 'update-1',
+      at: '2026-11-14T10:00:00.000Z',
+      changes: [
+        { action: 'added', name: 'Sample carton', quantity: 2, unit: 'BOX' },
+        { action: 'removed', name: 'Sample bag', quantity: 1, unit: 'PCS' },
+      ],
+    };
     for (const { id } of INVOICE_TEMPLATES) {
       const html = invoicePrintMarkup(i, id);
       expect(html).toContain(`<dt>Amount received</dt><dd>${money(35)}</dd>`);
       expect(html).toContain(`<dt>Remaining balance</dt><dd>${money(65)}</dd>`);
+      expect(html).toContain('Last item update');
+      expect(html).toContain('IST');
+      expect(html).toContain('<strong>Added</strong> 2 BOX · Sample carton');
+      expect(html).toContain('<strong>Removed</strong> 1 PCS · Sample bag');
+      expect(invoicePrintMarkup({ ...i, status: 'issued' }, id)).not.toContain('Last item update');
     }
   });
   it('keeps 12mm page margins and reuses page images without a second invoice layout', () => {

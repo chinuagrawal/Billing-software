@@ -123,7 +123,12 @@ var commandSchema = z.discriminatedUnion("type", [
     costCorrection: z.object({ previousCost: amount, reason: z.string().trim().min(3).max(500) }).strict().optional()
   }).strict(),
   z.object({ type: z.literal("saveBusiness"), business }).strict(),
-  z.object({ type: z.literal("saveInvoice"), invoice, issue: z.boolean() }).strict(),
+  z.object({
+    type: z.literal("saveInvoice"),
+    invoice,
+    issue: z.boolean(),
+    expectedItemUpdateId: id.nullable().optional()
+  }).strict(),
   z.object({ type: z.literal("payment"), payment }).strict(),
   z.object({ type: z.literal("void"), id }).strict(),
   z.object({ type: z.literal("deleteDraft"), id }).strict(),
@@ -138,6 +143,45 @@ var requestSchema = z.object({ requestId: id, command: commandSchema }).strict()
 
 // server/commands.ts
 import { createHash } from "node:crypto";
+
+// src/lib/draftItemHistory.ts
+function draftItemChanges(before, after) {
+  const quantities = /* @__PURE__ */ new Map();
+  for (const [side, items] of [
+    ["before", before],
+    ["after", after]
+  ]) {
+    for (const item2 of items) {
+      const key = JSON.stringify([item2.productId, item2.unit]);
+      const total = quantities.get(key) ?? {
+        name: item2.name,
+        unit: item2.unit,
+        before: 0,
+        after: 0
+      };
+      total[side] += item2.qty;
+      total.name = item2.name;
+      quantities.set(key, total);
+    }
+  }
+  const changes = [];
+  for (const { name, unit, before: before2, after: after2 } of quantities.values()) {
+    const difference = after2 - before2;
+    if (Math.abs(difference) <= Number.EPSILON * Math.max(before2, after2) * 16) continue;
+    changes.push({
+      name,
+      unit,
+      quantity: Number(Math.abs(difference).toPrecision(12)),
+      action: difference > 0 ? "added" : "removed"
+    });
+  }
+  return changes;
+}
+var updateDate = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Kolkata"
+});
 
 // src/lib/billing.ts
 var STATES = {
@@ -382,6 +426,12 @@ function applyCommand(current, command) {
   if (command.type === "saveInvoice") {
     const i = structuredClone(command.invoice), existing = state.invoices.find((x) => x.id === i.id);
     insist(!existing || existing.status === "draft", "An issued invoice cannot be edited.");
+    insist(
+      command.expectedItemUpdateId === void 0 || command.expectedItemUpdateId === (existing?.lastDraftItemUpdate?.id ?? null),
+      "This draft\u2019s items changed while it was open. Reopen it and review the latest items before saving."
+    );
+    delete i.lastDraftItemUpdate;
+    if (existing?.lastDraftItemUpdate) i.lastDraftItemUpdate = existing.lastDraftItemUpdate;
     const reservedNumber = existing?.number && existing.number !== "DRAFT" ? existing.number : void 0;
     insist(
       !reservedNumber || i.date === existing.date && i.customer.id === existing.customer.id && state.business.gstin === existing.business.gstin,
@@ -467,7 +517,20 @@ function applyCommand(current, command) {
     } else {
       i.status = "draft";
       i.number = reservedNumber || "DRAFT";
-      log("Draft saved", i.customer.name);
+      const changes = draftItemChanges(existing?.items ?? [], i.items);
+      if (changes.length) {
+        const update = { id: uid(), at: (/* @__PURE__ */ new Date()).toISOString(), changes };
+        i.lastDraftItemUpdate = update;
+        state.audit.unshift({
+          id: update.id,
+          at: update.at,
+          action: "Draft items updated",
+          detail: i.customer.name,
+          draftItemUpdate: { ...update, invoiceId: i.id }
+        });
+      } else {
+        log("Draft saved", i.customer.name);
+      }
     }
     state.invoices = [i, ...state.invoices.filter((x) => x.id !== i.id)];
   }

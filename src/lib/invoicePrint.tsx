@@ -69,7 +69,7 @@ export async function invoicePrintPages(
     };
     const blocks = Array.from(
       paper.querySelectorAll(
-        '.bill-seller,.bill-parties,.bill-items tr,.bill-summary-grid,.bill-tax-summary tr,.bill-words,.bill-signature,footer,p',
+        '.bill-seller,.bill-parties,.bill-items tr,.bill-summary-grid,.bill-tax-summary tr,.bill-words,.bill-signature,.bill-draft-update,footer,p',
       ),
     ).map(block);
     const head = paper.querySelector('.bill-items thead'),

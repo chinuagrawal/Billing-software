@@ -152,7 +152,14 @@ export const commandSchema = z.discriminatedUnion('type', [
     })
     .strict(),
   z.object({ type: z.literal('saveBusiness'), business }).strict(),
-  z.object({ type: z.literal('saveInvoice'), invoice, issue: z.boolean() }).strict(),
+  z
+    .object({
+      type: z.literal('saveInvoice'),
+      invoice,
+      issue: z.boolean(),
+      expectedItemUpdateId: id.nullable().optional(),
+    })
+    .strict(),
   z.object({ type: z.literal('payment'), payment }).strict(),
   z.object({ type: z.literal('void'), id }).strict(),
   z.object({ type: z.literal('deleteDraft'), id }).strict(),

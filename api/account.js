@@ -126,7 +126,12 @@ var commandSchema = z.discriminatedUnion("type", [
     costCorrection: z.object({ previousCost: amount, reason: z.string().trim().min(3).max(500) }).strict().optional()
   }).strict(),
   z.object({ type: z.literal("saveBusiness"), business }).strict(),
-  z.object({ type: z.literal("saveInvoice"), invoice, issue: z.boolean() }).strict(),
+  z.object({
+    type: z.literal("saveInvoice"),
+    invoice,
+    issue: z.boolean(),
+    expectedItemUpdateId: id.nullable().optional()
+  }).strict(),
   z.object({ type: z.literal("payment"), payment }).strict(),
   z.object({ type: z.literal("void"), id }).strict(),
   z.object({ type: z.literal("deleteDraft"), id }).strict(),
@@ -138,6 +143,13 @@ var commandSchema = z.discriminatedUnion("type", [
   }).strict()
 ]);
 var requestSchema = z.object({ requestId: id, command: commandSchema }).strict();
+
+// src/lib/draftItemHistory.ts
+var updateDate = new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Kolkata"
+});
 
 // server/http/command.ts
 var MAX_BODY = 2e5;
