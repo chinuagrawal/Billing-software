@@ -106,7 +106,11 @@ export function InvoiceView({
         <InvoiceFileActions invoice={i} template={template} sample={mode === 'demo'} />
       </div>
       <section className="invoice-payment-summary no-print" aria-label="Private payment summary">
-        <small>Payment tracking · Only in your workspace</small>
+        <small>
+          {i.status === 'draft'
+            ? 'Payment tracking · Also shown on the draft bill'
+            : 'Payment tracking · Only in your workspace'}
+        </small>
         <div>
           <span>
             Amount received <strong>{money(i.paid)}</strong>

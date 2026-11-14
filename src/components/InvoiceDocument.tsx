@@ -1,6 +1,6 @@
 import { Fragment } from 'react';
 import type { Invoice, InvoiceTemplate } from '../types';
-import { dateLabel, invoiceTotals, money, STATES, totals } from '../lib/billing';
+import { dateLabel, invoiceTotals, money, paymentBalance, STATES, totals } from '../lib/billing';
 import { amountInWords, taxSummary } from '../lib/invoiceTemplates';
 
 function LineItems({ invoice: i, classic }: { invoice: Invoice; classic: boolean }) {
@@ -206,6 +206,14 @@ function AmountSummary({ invoice: i }: { invoice: Invoice }) {
         )}
         <dt className="bill-grand">Invoice total</dt>
         <dd className="bill-grand">{money(sum.total)}</dd>
+        {i.status === 'draft' && (
+          <>
+            <dt>Amount received</dt>
+            <dd>{money(i.paid)}</dd>
+            <dt>Remaining balance</dt>
+            <dd>{money(paymentBalance(i))}</dd>
+          </>
+        )}
       </dl>
       <div className="bill-words">
         <h4>Invoice amount in words</h4>

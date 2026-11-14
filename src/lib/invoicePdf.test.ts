@@ -20,6 +20,7 @@ const image =
 describe('Shared print layout PDFs', () => {
   it('uses the actual invoice document and its print CSS for each selected style', () => {
     const i = demoWorkspace().invoices[0];
+    i.status = 'issued';
     i.roundOff = roundedInvoiceTotals(i.items, i.business.state !== i.placeOfSupply).roundOff;
     for (const { id } of INVOICE_TEMPLATES) {
       const html = invoicePrintMarkup(i, id, true);
@@ -27,7 +28,8 @@ describe('Shared print layout PDFs', () => {
       expect(html).toContain(i.customer.name);
       expect(html).toContain('bill-seller');
       expect(html).toContain('Round off');
-      expect(html).not.toContain('Received');
+      expect(html).not.toContain('Amount received');
+      expect(html).not.toContain('Remaining balance');
       expect(html).not.toContain('Balance due');
       expect(html).toContain(money(invoiceTotals(i).total));
     }
@@ -36,6 +38,18 @@ describe('Shared print layout PDFs', () => {
     expect(invoicePrintCss).not.toContain('@import');
     expect(invoicePrintCss).toContain('border: 1px solid var(--bill-rule)');
     expect(PRINT_WIDTH_PX).toBeCloseTo(702.99, 1);
+  });
+  it('includes the received amount and rounded remaining balance in draft PDFs', () => {
+    const i = demoWorkspace().invoices[0];
+    i.status = 'draft';
+    i.items = [{ ...i.items[0], qty: 1, price: 100.42, gst: 0, discount: 0 }];
+    i.roundOff = -0.42;
+    i.paid = 35;
+    for (const { id } of INVOICE_TEMPLATES) {
+      const html = invoicePrintMarkup(i, id);
+      expect(html).toContain(`<dt>Amount received</dt><dd>${money(35)}</dd>`);
+      expect(html).toContain(`<dt>Remaining balance</dt><dd>${money(65)}</dd>`);
+    }
   });
   it('keeps 12mm page margins and reuses page images without a second invoice layout', () => {
     const doc = invoicePdfDefinition(demoWorkspace().invoices[0], [image, image]);
