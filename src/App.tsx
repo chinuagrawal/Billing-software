@@ -34,11 +34,13 @@ import { AuthForm, Settings } from './components/Settings';
 import { InvoiceEditor } from './components/InvoiceEditor';
 import { InvoiceView } from './components/InvoiceView';
 import { CustomerForm, ProductForm, PaymentForm, StockForm } from './components/Forms';
+import { useInvoiceEditingSessions } from './lib/invoiceEditingSession';
+import type { InvoiceEditingSession } from './lib/invoiceEditingSession';
 type Dialog =
-  | { type: 'invoice'; invoice?: Invoice }
+  | { type: 'invoice'; invoice?: Invoice; editingSession?: InvoiceEditingSession }
   | { type: 'view'; invoice: Invoice }
   | { type: 'customer'; customer?: Customer }
-  | { type: 'product'; product?: Product }
+  | { type: 'product'; product?: Product; returnToInvoiceId?: string }
   | { type: 'payment'; invoice?: Invoice }
   | { type: 'stock'; product: Product }
   | { type: 'auth' }
@@ -79,6 +81,31 @@ export default function App() {
     [mobile, setMobile] = useState(false),
     [notifications, setNotifications] = useState(false),
     [profile, setProfile] = useState(false);
+  const editScope = user ? `cloud:${user.uid}` : 'demo';
+  const { sessions, remember, forget, storageError } = useInvoiceEditingSessions(editScope);
+  const [dialogScope, setDialogScope] = useState(editScope);
+  if (dialogScope !== editScope) {
+    setDialogScope(editScope);
+    setDialog(null);
+  }
+  const openInvoice = (invoice?: Invoice) => {
+    const editingSession = sessions.find((session) =>
+      invoice ? session.invoiceId === invoice.id : !session.existing,
+    );
+    setDialog({ type: 'invoice', invoice, editingSession });
+  };
+  function continueEditing(session: InvoiceEditingSession) {
+    const invoice = session.existing
+      ? data.invoices.find((i) => i.id === session.invoiceId)
+      : undefined;
+    if (session.existing && (!invoice || invoice.status !== 'draft')) {
+      notify(
+        'This invoice is no longer an editable draft. Discard its unfinished edits to remove this reminder.',
+      );
+      return;
+    }
+    setDialog({ type: 'invoice', invoice, editingSession: session });
+  }
   const close = useCallback(() => setDialog(null), []);
   function navigate(p: string) {
     setPage(p);
@@ -91,10 +118,18 @@ export default function App() {
   }
   const notify = (s: string) => setToast(s);
   const done = (s: string) => {
+    if (dialog?.type === 'product' && dialog.returnToInvoiceId) {
+      const session = sessions.find((entry) => entry.invoiceId === dialog.returnToInvoiceId);
+      if (session) {
+        continueEditing(session);
+        notify(s);
+        return;
+      }
+    }
     setDialog(null);
     notify(s);
   };
-  const createInvoice = () => setDialog({ type: 'invoice' });
+  const createInvoice = () => openInvoice();
   useEffect(() => {
     if (!toast) return;
     const id = setTimeout(() => setToast(''), 5000);
@@ -399,6 +434,29 @@ export default function App() {
             </div>
           ) : (
             <>
+              {storageError && (
+                <p className="error-banner" role="alert">
+                  {storageError}
+                </p>
+              )}
+              {sessions.map((session) => (
+                <div className="invoice-resume-banner" key={session.invoiceId}>
+                  <div>
+                    <strong>Unfinished invoice</strong>
+                    <span>
+                      {data.customers.find((c) => c.id === session.customerId)?.name ||
+                        'New invoice'}{' '}
+                      · {session.items.length} items · Private edits in this tab
+                    </span>
+                  </div>
+                  <button className="button primary" onClick={() => continueEditing(session)}>
+                    Continue editing draft
+                  </button>
+                  <button className="button secondary" onClick={() => forget(session.invoiceId)}>
+                    Discard edits
+                  </button>
+                </div>
+              ))}
               {page === 'Overview' && (
                 <Dashboard
                   navigate={navigate}
@@ -482,28 +540,39 @@ export default function App() {
           onClose={close}
         >
           {dialog.type === 'invoice' && (
-            <InvoiceEditor initial={dialog.invoice} onDone={done} onCancel={close} />
+            <InvoiceEditor
+              key={`${editScope}:${dialog.editingSession?.invoiceId || dialog.invoice?.id || 'new'}`}
+              initial={dialog.invoice}
+              editingSession={dialog.editingSession}
+              onCheckpoint={remember}
+              onAddProduct={(invoiceId) =>
+                setDialog({ type: 'product', returnToInvoiceId: invoiceId })
+              }
+              onDone={(message, invoiceId) => {
+                forget(invoiceId);
+                done(message);
+              }}
+              onCancel={close}
+            />
           )}
           {dialog.type === 'view' && selectedInvoice && (
             <InvoiceView
               invoice={selectedInvoice}
-              onEdit={() =>
-                setDialog({
-                  type: 'invoice',
-                  invoice:
-                    selectedInvoice.status === 'void'
-                      ? {
-                          ...selectedInvoice,
-                          id: uid(),
-                          number: 'DRAFT',
-                          status: 'draft',
-                          paid: 0,
-                          lastDraftItemUpdate: undefined,
-                          createdAt: new Date().toISOString(),
-                        }
-                      : selectedInvoice,
-                })
-              }
+              onEdit={() => {
+                const invoice =
+                  selectedInvoice.status === 'void'
+                    ? {
+                        ...selectedInvoice,
+                        id: uid(),
+                        number: 'DRAFT',
+                        status: 'draft' as const,
+                        paid: 0,
+                        lastDraftItemUpdate: undefined,
+                        createdAt: new Date().toISOString(),
+                      }
+                    : selectedInvoice;
+                openInvoice(invoice);
+              }}
               onPay={() => setDialog({ type: 'payment', invoice: selectedInvoice })}
               onDone={done}
             />

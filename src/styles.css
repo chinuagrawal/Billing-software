@@ -3395,3 +3395,19 @@ tbody tr:hover {
 .invoice-product-suggestions small { color: #687764; }
 .invoice-product-suggestions span { font-size: 12px; font-weight: 600; }
 .invoice-product-suggestions > p { padding: 12px 16px; }
+
+.invoice-resume-banner, .invoice-editing-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #f1f5ec;
+  border: 1px solid #dce5d3;
+  border-radius: 10px;
+  margin-bottom: 18px;
+}
+.invoice-resume-banner > div, .invoice-editing-note > span { flex: 1; min-width: 160px; }
+.invoice-resume-banner strong, .invoice-resume-banner span { display: block; }
+.invoice-resume-banner span { margin-top: 4px; font-size: 12px; color: #687764; }
+.invoice-editing-note { font-size: 12px; }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Trash2, FileCheck2, Save, Info } from 'lucide-react';
 import type { Invoice, LineItem } from '../types';
 import { useStore } from '../lib/store';
@@ -13,32 +13,83 @@ import {
 } from '../lib/billing';
 import { Field, StateSelect } from './ui';
 import { InclusiveRateInput } from './InclusiveRateInput';
+import type { InvoiceEditingSession } from '../lib/invoiceEditingSession';
 
 export function InvoiceEditor({
   initial,
+  editingSession,
+  onCheckpoint,
+  onAddProduct,
   onDone,
   onCancel,
 }: {
   initial?: Invoice;
-  onDone: (text: string) => void;
+  editingSession?: InvoiceEditingSession;
+  onCheckpoint: (session: InvoiceEditingSession) => void;
+  onAddProduct: (invoiceId: string) => void;
+  onDone: (text: string, invoiceId: string) => void;
   onCancel: () => void;
 }) {
   const { data, execute } = useStore();
-  const [invoiceId] = useState(() => initial?.id || uid());
-  const [createdAt] = useState(() => initial?.createdAt || new Date().toISOString());
-  const [customerId, setCustomerId] = useState(initial?.customer.id || '');
-  const [date, setDate] = useState(initial?.date || today()),
-    [dueDate, setDueDate] = useState(initial?.dueDate || today()),
-    [place, setPlace] = useState(initial?.placeOfSupply || data.business.state);
-  const [reference, setReference] = useState(initial?.reference || ''),
-    [shipping, setShipping] = useState(initial?.shippingAddress || ''),
-    [notes, setNotes] = useState(initial?.notes || '');
-  const [items, setItems] = useState<LineItem[]>(initial?.items || []),
+  const [invoiceId] = useState(() => editingSession?.invoiceId || initial?.id || uid());
+  const [createdAt] = useState(
+    () => editingSession?.createdAt || initial?.createdAt || new Date().toISOString(),
+  );
+  const [customerId, setCustomerId] = useState(
+    editingSession?.customerId ?? initial?.customer.id ?? '',
+  );
+  const [date, setDate] = useState(editingSession?.date ?? initial?.date ?? today()),
+    [dueDate, setDueDate] = useState(editingSession?.dueDate ?? initial?.dueDate ?? today()),
+    [place, setPlace] = useState(
+      editingSession?.place ?? initial?.placeOfSupply ?? data.business.state,
+    );
+  const [reference, setReference] = useState(editingSession?.reference ?? initial?.reference ?? ''),
+    [shipping, setShipping] = useState(editingSession?.shipping ?? initial?.shippingAddress ?? ''),
+    [notes, setNotes] = useState(editingSession?.notes ?? initial?.notes ?? '');
+  const [items, setItems] = useState<LineItem[]>(editingSession?.items ?? initial?.items ?? []),
     [suggestionsOpen, setSuggestionsOpen] = useState(false),
     [activeSuggestion, setActiveSuggestion] = useState(0),
     [productSearch, setProductSearch] = useState(''),
     [error, setError] = useState(''),
     [busy, setBusy] = useState(false);
+  const [expectedItemUpdateId] = useState(
+    editingSession
+      ? editingSession.expectedItemUpdateId
+      : (initial?.lastDraftItemUpdate?.id ?? null),
+  );
+  const [existing] = useState(
+    editingSession?.existing ?? data.invoices.some((invoice) => invoice.id === initial?.id),
+  );
+  useEffect(() => {
+    onCheckpoint({
+      invoiceId,
+      existing,
+      createdAt,
+      expectedItemUpdateId,
+      customerId,
+      date,
+      dueDate,
+      place,
+      reference,
+      shipping,
+      notes,
+      items,
+    });
+  }, [
+    invoiceId,
+    existing,
+    createdAt,
+    expectedItemUpdateId,
+    customerId,
+    date,
+    dueDate,
+    place,
+    reference,
+    shipping,
+    notes,
+    items,
+    onCheckpoint,
+  ]);
   const searchTerms = productSearch.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const matchingProducts = data.products.filter((p) => {
     const searchable = `${p.name} ${p.sku} ${p.hsn}`.toLowerCase();
@@ -79,7 +130,7 @@ export function InvoiceEditor({
       await execute({
         type: 'saveInvoice',
         issue,
-        expectedItemUpdateId: initial?.lastDraftItemUpdate?.id ?? null,
+        expectedItemUpdateId,
         invoice: {
           id: invoiceId,
           number: 'DRAFT',
@@ -101,6 +152,7 @@ export function InvoiceEditor({
         issue
           ? 'Invoice issued and inventory updated.'
           : 'Draft saved. You can come back to it anytime.',
+        invoiceId,
       );
     } catch (e) {
       setError((e as Error).message);
@@ -126,6 +178,16 @@ export function InvoiceEditor({
           Add at least one customer and product before creating your first invoice.
         </div>
       ) : null}
+      <div className="invoice-editing-note">
+        <span>Unfinished edits are kept privately in this tab until you save.</span>
+        <button
+          className="button secondary"
+          disabled={busy}
+          onClick={() => onAddProduct(invoiceId)}
+        >
+          Add missing product
+        </button>
+      </div>
       <div className="form-grid three">
         <Field label="Bill to *">
           <select
@@ -446,7 +508,7 @@ export function InvoiceEditor({
       )}
       <div className="modal-actions">
         <button className="button secondary" disabled={busy} onClick={onCancel}>
-          Cancel
+          Pause editing
         </button>
         <div>
           <button className="button secondary" disabled={busy} onClick={() => save(false)}>
