@@ -206,3 +206,10 @@ Existing products support an explicit stock-cost correction from Edit product, w
 
 ### GSTIN customer autofill
 Set `SANDBOX_API_KEY` and `SANDBOX_API_SECRET` as server-only Vercel Production environment variables, then redeploy. Never use a `VITE_` prefix for these credentials. Customer creation automatically looks up a checksum-valid GSTIN after typing pauses, fills the trade/legal name, principal address and state, and displays registration status for review. Live Sandbox GSTIN search access is required. Phone and email are entered manually. Requests require Firebase sign-in and are limited to 30 per owner per hour. Failures allow manual entry. Credentials and provider tokens are never returned to the browser.
+
+
+## GST Helper account connection
+
+The `/api/gst-helper` POST endpoint supports `link`, `invoices` and `unlink`. All calls require a GST Helper Firebase ID token (project `gstfiling-66d45`); linking additionally requires a Billing ID token and a GSTIN matching the authenticated Billing workspace's business. Links are scoped by GST Helper UID and GSTIN in the server-only `gstHelperLinks` collection. No Firestore rules change or additional service account is required: the endpoint reuses the existing Billing Admin credentials. Invoice reads are limited to a selected month and 10,000 records, with payment/bank/address details omitted. Disabled/deleted Billing owners cannot be read.
+
+GST Helper opens `/?gstConnect=1&origin=...&nonce=...&gstin=...`. The connection page validates the opener origin and nonce before accepting the GST Helper token, requires Billing sign-in, and asks the owner to connect explicitly. Tokens travel via origin-bound postMessage and request headers/body, never query strings or persistent browser storage. Production GST Helper and localhost:5173 are allowed; review this allowlist before adding domains. Disconnect in GST Helper revokes future reads; previously saved filing snapshots are retained there.

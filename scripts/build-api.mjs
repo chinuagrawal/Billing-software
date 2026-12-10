@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 
 await build({
-  entryPoints: ['server/http/command.ts', 'server/http/account.ts', 'server/http/gstin.ts'],
+  entryPoints: ['server/http/command.ts', 'server/http/account.ts', 'server/http/gstin.ts', 'server/http/gst-helper.ts'],
   outdir: 'api',
   outbase: 'server/http',
   bundle: true,

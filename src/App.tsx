@@ -1,3 +1,4 @@
+import { GstHelperConnect } from './components/GstHelperConnect';
 import { Landing } from './components/Landing';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -169,6 +170,7 @@ export default function App() {
     dialog?.type === 'view'
       ? data.invoices.find((i) => i.id === dialog.invoice.id) || dialog.invoice
       : null;
+  if (new URLSearchParams(location.search).get("gstConnect") === "1") return <GstHelperConnect />;
   if (loading && !user)
     return (
       <div className="public-site" style={{ display: 'grid', placeItems: 'center' }} role="status">
