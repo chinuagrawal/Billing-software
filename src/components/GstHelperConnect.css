@@ -1,0 +1,414 @@
+.gst-connect {
+  min-height: 100dvh;
+  background:
+    radial-gradient(ellipse at 15% 0%, #dcefe8 0, transparent 48%),
+    radial-gradient(ellipse at 100% 90%, #ede9df 0, transparent 42%), #f6f8f7;
+  color: #203c35;
+  padding: 28px 20px;
+  font-family: Inter, system-ui, sans-serif;
+  box-sizing: border-box;
+}
+.gst-connect * {
+  box-sizing: border-box;
+}
+.gst-connect-shell {
+  max-width: 480px;
+  margin: auto;
+}
+.gst-connect-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 4px 24px;
+  font-size: 14px;
+  font-weight: 650;
+}
+.gst-connect-top > span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.gst-connect-top > span:last-child {
+  font-size: 11px;
+  color: #62776e;
+  font-weight: 500;
+}
+.gst-connect-brand {
+  background: #166653;
+  color: #fff;
+  border-radius: 9px;
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+.gst-connect-card {
+  background: #fff;
+  border: 1px solid #e0e9e4;
+  border-radius: 24px;
+  padding: 30px;
+  box-shadow: 0 16px 50px #1c453a0b;
+}
+.gst-connect-apps {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0 0 24px;
+}
+.gst-connect-apps > span {
+  width: 58px;
+  height: 58px;
+  border: 1px solid #dce6e0;
+  border-radius: 17px;
+  display: grid;
+  place-items: center;
+  background: #f5f8f6;
+}
+.gst-connect-apps > i {
+  color: #91a59b;
+  display: grid;
+  place-items: center;
+}
+.gst-connect-apps .gst-connect-g {
+  color: #fff;
+  background: #166653;
+  font-size: 30px;
+  font-weight: 800;
+  border-color: #166653;
+  box-shadow: 0 5px 14px #16665325;
+}
+.gst-connect-eyebrow {
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 1.8px;
+  color: #648075;
+  font-weight: 750;
+  margin: 0 0 10px;
+}
+.gst-connect h1 {
+  font-size: 29px;
+  line-height: 1.15;
+  letter-spacing: -1px;
+  text-align: center;
+  margin: 0 0 12px;
+  font-weight: 750;
+  color: #203c35;
+}
+.gst-connect-intro {
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.7;
+  color: #738279;
+  margin: 0 auto;
+  max-width: 355px;
+}
+.gst-connect-steps {
+  display: flex;
+  justify-content: space-between;
+  list-style: none;
+  padding: 17px 0;
+  margin: 24px 0;
+  border-top: 1px solid #edf1ee;
+  border-bottom: 1px solid #edf1ee;
+  gap: 8px;
+}
+.gst-connect-steps li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #87958e;
+}
+.gst-connect-steps li > span {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #f0f3f1;
+  font-size: 10px;
+}
+.gst-connect-steps .active {
+  color: #166653;
+  font-weight: 700;
+}
+.gst-connect-steps .active > span {
+  background: #166653;
+  color: #fff;
+}
+.gst-connect-steps .complete > span {
+  background: #e1f1e9;
+  color: #166653;
+}
+.gst-connect-business {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #f5f8f6;
+  border: 1px solid #e6ede8;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+.gst-connect-business-icon {
+  color: #447362;
+}
+.gst-connect-business > div {
+  flex: 1;
+  min-width: 160px;
+}
+.gst-connect-business small {
+  display: block;
+  color: #7c8f83;
+  font-size: 9px;
+  letter-spacing: 0.9px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+.gst-connect-business strong {
+  display: block;
+  font-size: 14px;
+}
+.gst-connect-business code {
+  display: block;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  margin-top: 5px;
+  color: #677d70;
+}
+.gst-connect-match {
+  font-size: 9px;
+  color: #207252;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #e5f4eb;
+  padding: 5px 6px;
+  border-radius: 5px;
+}
+.gst-connect-permissions {
+  display: grid;
+  gap: 16px;
+  padding: 23px 0;
+}
+.gst-connect-permissions > div {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.gst-connect-permissions svg {
+  color: #598675;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.gst-connect-permissions p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.gst-connect-permissions strong {
+  display: block;
+  font-weight: 650;
+}
+.gst-connect-permissions span {
+  display: block;
+  color: #78887e;
+  font-size: 11px;
+}
+.gst-connect-primary,
+.gst-connect-success button {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  background: #166653;
+  color: #fff;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    transform 0.18s;
+}
+.gst-connect-primary:hover:enabled,
+.gst-connect-success button:hover {
+  background: #105240;
+  transform: translateY(-1px);
+}
+.gst-connect-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.gst-connect button:focus-visible,
+.gst-connect input:focus-visible {
+  outline: 3px solid #8fcdb7;
+  outline-offset: 3px;
+}
+.gst-connect-cancel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin: 16px auto 0;
+  border: 0;
+  background: none;
+  color: #78877e;
+  font-size: 11px;
+  cursor: pointer;
+  padding: 7px;
+}
+.gst-connect footer {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 7px;
+  text-align: center;
+  color: #72857a;
+  margin: 20px 5px;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.gst-connect footer p {
+  margin: 0;
+}
+.gst-connect footer svg {
+  margin-top: 2px;
+}
+.gst-connect footer span {
+  color: #91a096;
+  font-size: 10px;
+}
+.gst-connect-auth {
+  padding-top: 20px;
+}
+.gst-connect-auth h2 {
+  font-size: 17px;
+  margin: 0 0 5px;
+}
+.gst-connect-auth > p {
+  font-size: 12px;
+  color: #78887e;
+  margin-bottom: 16px;
+}
+.gst-connect-auth input {
+  width: 100%;
+  background: #fff;
+  color: #203c35;
+  border: 1px solid #d8e3dc;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 10px 12px;
+}
+.gst-connect-auth .form-body {
+  padding: 0;
+}
+.gst-connect-auth label {
+  font-size: 12px;
+}
+.gst-connect-auth .auth-links button {
+  font-size: 11px;
+  color: #166653;
+}
+.gst-connect-error {
+  background: #fff3ee;
+  border: 1px solid #f4dbce;
+  border-radius: 9px;
+  padding: 11px;
+  margin: 13px 0;
+  color: #9a5038;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.gst-connect-note {
+  display: flex;
+  gap: 12px;
+  background: #f3f7f5;
+  padding: 18px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.gst-connect-note svg {
+  flex-shrink: 0;
+}
+.gst-connect-note p {
+  margin: 5px 0 0;
+  color: #738279;
+  font-size: 12px;
+}
+.gst-connect-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 28px 0;
+  font-size: 13px;
+  color: #648075;
+}
+.gst-connect-wait {
+  font-size: 11px;
+  color: #78887e;
+  margin: 0 0 12px;
+}
+.gst-connect-success {
+  text-align: center;
+  padding: 15px 0;
+}
+.gst-connect-success > svg {
+  background: #e5f4eb;
+  color: #166653;
+  border-radius: 50%;
+  padding: 12px;
+  width: 55px;
+  height: 55px;
+  margin: 0 auto 15px;
+}
+.gst-connect-success strong {
+  display: block;
+  font-size: 18px;
+}
+.gst-connect-success p {
+  font-size: 12px;
+  color: #738279;
+  margin: 10px 0 22px;
+}
+.gst-connect-spin {
+  animation: gst-connect-rotate 1s linear infinite;
+}
+@keyframes gst-connect-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gst-connect-spin {
+    animation: none;
+  }
+  .gst-connect button {
+    transition: none;
+  }
+}
+@media (max-width: 400px) {
+  .gst-connect {
+    padding: 20px 12px;
+  }
+  .gst-connect-card {
+    padding: 24px 18px;
+    border-radius: 18px;
+  }
+  .gst-connect h1 {
+    font-size: 26px;
+  }
+  .gst-connect-top {
+    font-size: 12px;
+  }
+  .gst-connect-top > span:last-child {
+    font-size: 10px;
+  }
+}
