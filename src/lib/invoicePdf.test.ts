@@ -64,6 +64,18 @@ describe('Shared print layout PDFs', () => {
       expect(invoicePrintMarkup({ ...i, status: 'issued' }, id)).not.toContain('Last item update');
     }
   });
+  it('shows excess draft payments as credit with zero remaining balance', () => {
+    const i = demoWorkspace().invoices[0];
+    i.items = [{ ...i.items[0], qty: 1, price: 100.42, gst: 0, discount: 0 }];
+    i.roundOff = -0.42;
+    i.paid = 150;
+    for (const { id } of INVOICE_TEMPLATES) {
+      const html = invoicePrintMarkup({ ...i, status: 'draft' }, id);
+      expect(html).toContain(`<dt>Remaining balance</dt><dd>${money(0)}</dd>`);
+      expect(html).toContain(`<dt>Available credit</dt><dd>${money(50)}</dd>`);
+      expect(invoicePrintMarkup({ ...i, status: 'issued' }, id)).not.toContain('Available credit');
+    }
+  });
   it('keeps 12mm page margins and reuses page images without a second invoice layout', () => {
     const doc = invoicePdfDefinition(demoWorkspace().invoices[0], [image, image]);
     expect(doc.pageSize).toBe('A4');

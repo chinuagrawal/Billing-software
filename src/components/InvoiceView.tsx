@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Printer, Pencil, Wallet, Ban, Trash2 } from 'lucide-react';
 import type { Invoice } from '../types';
-import { paymentBalance as balance, status, money } from '../lib/billing';
+import { paymentBalance as balance, availableCredit, status, money } from '../lib/billing';
 import { useStore } from '../lib/store';
 import { Badge } from './ui';
 import { InvoiceDocument } from './InvoiceDocument';
@@ -75,7 +75,7 @@ export function InvoiceView({
               {i.status === 'draft' ? 'Release invoice number' : 'Reopen as draft'}
             </button>
           )}
-          {i.status !== 'void' && balance(i) > 0 && (
+          {(i.status === 'draft' || (i.status === 'issued' && balance(i) > 0)) && (
             <button className="button primary" onClick={onPay}>
               <Wallet size={15} />
               Record payment
@@ -128,6 +128,11 @@ export function InvoiceView({
           <span>
             Balance due <strong>{money(balance(i))}</strong>
           </span>
+          {availableCredit(i) > 0 && (
+            <span>
+              Available credit <strong>{money(availableCredit(i))}</strong>
+            </span>
+          )}
         </div>
       </section>
       {i.status === 'draft' && (

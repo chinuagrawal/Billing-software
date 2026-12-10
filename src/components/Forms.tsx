@@ -2,7 +2,14 @@ import { auth } from '../lib/firebase';
 import { useEffect, useState } from 'react';
 import type { Customer, Product, Invoice } from '../types';
 import { useStore } from '../lib/store';
-import { uid, today, money, paymentBalance as balance, validGstin } from '../lib/billing';
+import {
+  uid,
+  today,
+  money,
+  paymentBalance as balance,
+  availableCredit,
+  validGstin,
+} from '../lib/billing';
 import { Field, StateSelect } from './ui';
 import { InclusiveRateInput } from './InclusiveRateInput';
 
@@ -439,10 +446,10 @@ export function PaymentForm({
           }}
         >
           <option value="" disabled>
-            Select an unpaid invoice
+            Select a draft or unpaid invoice
           </option>
           {data.invoices
-            .filter((i) => balance(i) > 0)
+            .filter((i) => i.status === 'draft' || balance(i) > 0)
             .map((i) => (
               <option key={i.id} value={i.id}>
                 {i.number} · {i.customer.name}
@@ -451,10 +458,23 @@ export function PaymentForm({
         </select>
       </Field>
       {selected && (
-        <div className="payment-balance">
-          <span>Outstanding balance</span>
-          <strong>{money(balance(selected))}</strong>
-        </div>
+        <>
+          <div className="payment-balance">
+            <span>Outstanding balance</span>
+            <strong>{money(balance(selected))}</strong>
+          </div>
+          {availableCredit(selected) > 0 && (
+            <div className="payment-balance">
+              <span>Available credit</span>
+              <strong>{money(availableCredit(selected))}</strong>
+            </div>
+          )}
+          {selected.status === 'draft' && (
+            <p className="form-hint">
+              Extra payments stay as credit on this draft and cover items added later.
+            </p>
+          )}
+        </>
       )}
       <div className="form-grid">
         <Field label="Amount received ₹ *">
@@ -463,7 +483,9 @@ export function PaymentForm({
             type="number"
             step="0.01"
             min="0.01"
-            max={selected ? balance(selected) : undefined}
+            max={
+              selected?.status === 'draft' ? undefined : selected ? balance(selected) : undefined
+            }
             value={amount}
             onChange={(e) => setAmount(Number(e.target.value))}
           />

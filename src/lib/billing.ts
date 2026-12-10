@@ -159,7 +159,9 @@ export function invoiceProfit(i: Invoice) {
   return { cost, sales, profit: round(sales - cost) };
 }
 export const paymentBalance = (i: Invoice) =>
-  i.status !== 'void' ? round(invoiceTotals(i).total - i.paid) : 0;
+  i.status !== 'void' ? Math.max(0, round(invoiceTotals(i).total - i.paid)) : 0;
+export const availableCredit = (i: Invoice) =>
+  i.status !== 'void' ? Math.max(0, round(i.paid - invoiceTotals(i).total)) : 0;
 export const balance = (i: Invoice) => (i.status === 'issued' ? paymentBalance(i) : 0);
 export const status = (i: Invoice) =>
   i.status === 'draft'
@@ -388,8 +390,8 @@ export function applyCommand(current: Workspace, command: Command): Workspace {
     i.roundOff = roundedInvoiceTotals(i.items, i.business.state !== i.placeOfSupply).roundOff;
     i.paid = existing?.paid ?? 0;
     insist(
-      invoiceTotals(i).total >= i.paid,
-      'Invoice total cannot be less than payments already received.',
+      !command.issue || invoiceTotals(i).total >= i.paid,
+      'This draft has available credit. Add the remaining items or correct the recorded payment before issuing. You can keep saving it as a draft.',
     );
     insist(
       !i.paid || existing?.customer.id === i.customer.id,
@@ -492,9 +494,15 @@ export function applyCommand(current: Workspace, command: Command): Workspace {
       'Payments can only be recorded against drafts or issued invoices.',
     );
     insist(!state.payments.some((x) => x.id === p.id), 'This payment has already been recorded.');
+    insist(finite(p.amount) && round(p.amount) > 0, 'Payment must be greater than zero.');
     insist(
-      finite(p.amount) && round(p.amount) > 0 && round(p.amount) <= paymentBalance(i),
-      'Payment must be greater than zero and cannot exceed the balance.',
+      i.status === 'draft' || round(p.amount) <= paymentBalance(i),
+      'Payment cannot exceed the balance of an issued invoice.',
+    );
+    insist(
+      round(i.paid + round(p.amount)) <= 1_000_000_000_000 &&
+        Number.isSafeInteger(Math.round((i.paid + round(p.amount)) * 100)),
+      'Total payments exceed the supported amount.',
     );
     insist(
       p.date >= i.date && p.date <= today(),

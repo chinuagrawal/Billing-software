@@ -1,6 +1,14 @@
 import { Fragment } from 'react';
 import type { Invoice, InvoiceTemplate } from '../types';
-import { dateLabel, invoiceTotals, money, paymentBalance, STATES, totals } from '../lib/billing';
+import {
+  availableCredit,
+  dateLabel,
+  invoiceTotals,
+  money,
+  paymentBalance,
+  STATES,
+  totals,
+} from '../lib/billing';
 import { amountInWords, taxSummary } from '../lib/invoiceTemplates';
 import { draftUpdateDate } from '../lib/draftItemHistory';
 
@@ -213,6 +221,12 @@ function AmountSummary({ invoice: i }: { invoice: Invoice }) {
             <dd>{money(i.paid)}</dd>
             <dt>Remaining balance</dt>
             <dd>{money(paymentBalance(i))}</dd>
+            {availableCredit(i) > 0 && (
+              <>
+                <dt>Available credit</dt>
+                <dd>{money(availableCredit(i))}</dd>
+              </>
+            )}
           </>
         )}
       </dl>

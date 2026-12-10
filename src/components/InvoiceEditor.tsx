@@ -10,6 +10,7 @@ import {
   uid,
   roundedInvoiceTotals,
   inclusiveUnitRate,
+  round,
 } from '../lib/billing';
 import { Field, StateSelect } from './ui';
 import { InclusiveRateInput } from './InclusiveRateInput';
@@ -95,6 +96,8 @@ export function InvoiceEditor({
     const searchable = `${p.name} ${p.sku} ${p.hsn}`.toLowerCase();
     return searchTerms.every((term) => searchable.includes(term));
   });
+  const received =
+    data.invoices.find((invoice) => invoice.id === invoiceId)?.paid ?? initial?.paid ?? 0;
   const customer = data.customers.find((c) => c.id === customerId),
     sum = roundedInvoiceTotals(items, place !== data.business.state);
   const update = (index: number, key: keyof LineItem, value: string | number) =>
@@ -498,6 +501,24 @@ export function InvoiceEditor({
             <span>Total amount</span>
             <strong>{money(sum.total)}</strong>
           </div>
+          {received > 0 && (
+            <>
+              <div>
+                <span>Amount received</span>
+                <strong>{money(received)}</strong>
+              </div>
+              <div>
+                <span>Remaining balance</span>
+                <strong>{money(Math.max(0, round(sum.total - received)))}</strong>
+              </div>
+              {received > sum.total && (
+                <div>
+                  <span>Available credit</span>
+                  <strong>{money(round(received - sum.total))}</strong>
+                </div>
+              )}
+            </>
+          )}
           <small>Due on {dueDate ? dateLabel(dueDate) : '—'}</small>
         </div>
       </div>

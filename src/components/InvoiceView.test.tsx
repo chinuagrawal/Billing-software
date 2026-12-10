@@ -9,7 +9,12 @@ vi.mock('../lib/store', () => ({
 const render = (status: 'draft' | 'issued' | 'void', paid = 0) =>
   renderToStaticMarkup(
     <InvoiceView
-      invoice={{ ...demoWorkspace().invoices[0], number: status === 'draft' ? 'DRAFT' : demoWorkspace().invoices[0].number, status, paid }}
+      invoice={{
+        ...demoWorkspace().invoices[0],
+        number: status === 'draft' ? 'DRAFT' : demoWorkspace().invoices[0].number,
+        status,
+        paid,
+      }}
       onEdit={() => {}}
       onPay={() => {}}
       onDone={() => {}}
@@ -45,4 +50,10 @@ it('keeps the owner payment summary outside the printable invoice', () => {
   const article = html.slice(html.indexOf('<article'), html.indexOf('</article>'));
   expect(article).not.toContain('Amount received');
   expect(article).not.toContain('Balance due');
+});
+
+it('keeps Record payment available on a fully paid or overpaid draft', () => {
+  const html = render('draft', 100000);
+  expect(html).toContain('Record payment');
+  expect(html).toContain('Available credit');
 });

@@ -7,6 +7,8 @@ import {
   fy,
   validGstin,
   balance,
+  paymentBalance,
+  availableCredit,
   invoiceTotals,
   roundedInvoiceTotals,
   inclusiveUnitRate,
@@ -305,9 +307,15 @@ describe('payments and exports', () => {
     expect(paid.invoices[0].paid).toBe(payment.amount);
     expect(() => applyCommand(paid, { type: 'deleteDraft', id: invoice.id })).toThrow();
     const reduced = { ...invoice, items: invoice.items.map((item) => ({ ...item, price: 0 })) };
+    const reducedDraft = applyCommand(paid, {
+      type: 'saveInvoice',
+      invoice: reduced,
+      issue: false,
+    });
+    expect(availableCredit(reducedDraft.invoices[0])).toBe(payment.amount);
     expect(() =>
-      applyCommand(paid, { type: 'saveInvoice', invoice: reduced, issue: false }),
-    ).toThrow('less than');
+      applyCommand(reducedDraft, { type: 'saveInvoice', invoice: reduced, issue: true }),
+    ).toThrow('available credit');
     const issued = applyCommand(paid, { type: 'saveInvoice', invoice, issue: true });
     expect(issued.invoices[0].paid).toBe(payment.amount);
     expect(issued.payments[0].invoiceNumber).toBe(issued.invoices[0].number);
@@ -645,4 +653,54 @@ it('tracks net draft item changes against the previous save and protects newer c
     expectedItemUpdateId: update.id,
   });
   expect(noteOnly.invoices[0].lastDraftItemUpdate).toEqual(update);
+});
+
+it('accepts advance payments on a draft and applies credit as more items are added', () => {
+  const { state, invoice } = fixture();
+  invoice.items = [{ ...line, qty: 1, price: 100, discount: 0, gst: 0 }];
+  const draft = applyCommand(state, { type: 'saveInvoice', invoice, issue: false });
+  const payment = {
+    id: 'advance-one',
+    invoiceId: invoice.id,
+    invoiceNumber: '',
+    customerName: '',
+    amount: 150,
+    date: invoice.date,
+    method: 'Cash',
+    reference: '',
+  };
+  const paid = applyCommand(draft, { type: 'payment', payment });
+  expect(paid.invoices[0].paid).toBe(150);
+  expect(paymentBalance(paid.invoices[0])).toBe(0);
+  expect(availableCredit(paid.invoices[0])).toBe(50);
+  expect(() => applyCommand(paid, { type: 'payment', payment })).toThrow('already');
+  const toppedUp = applyCommand(paid, {
+    type: 'payment',
+    payment: { ...payment, id: 'advance-two', amount: 25 },
+  });
+  expect(availableCredit(toppedUp.invoices[0])).toBe(75);
+  const extraItems = { ...invoice, items: [{ ...invoice.items[0], qty: 2 }] };
+  const edited = applyCommand(toppedUp, { type: 'saveInvoice', invoice: extraItems, issue: false });
+  expect(edited.invoices[0].paid).toBe(175);
+  expect(paymentBalance(edited.invoices[0])).toBe(25);
+  expect(availableCredit(edited.invoices[0])).toBe(0);
+  const issued = applyCommand(edited, { type: 'saveInvoice', invoice: extraItems, issue: true });
+  expect(balance(issued.invoices[0])).toBe(25);
+  const undone = applyCommand(paid, {
+    type: 'undoPayment',
+    id: payment.id,
+    invoiceId: invoice.id,
+    reason: 'Wrong receipt',
+  });
+  expect(availableCredit(undone.invoices[0])).toBe(0);
+  expect(paymentBalance(undone.invoices[0])).toBe(100);
+  expect(() =>
+    applyCommand(draft, { type: 'payment', payment: { ...payment, amount: Infinity } }),
+  ).toThrow();
+  expect(() =>
+    applyCommand(paid, {
+      type: 'payment',
+      payment: { ...payment, id: 'too-large', amount: 1_000_000_000_000 },
+    }),
+  ).toThrow('supported amount');
 });
