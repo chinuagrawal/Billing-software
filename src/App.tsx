@@ -170,7 +170,7 @@ export default function App() {
     dialog?.type === 'view'
       ? data.invoices.find((i) => i.id === dialog.invoice.id) || dialog.invoice
       : null;
-  if (new URLSearchParams(location.search).get("gstConnect") === "1") return <GstHelperConnect />;
+  if (new URLSearchParams(location.search).get('gstConnect') === '1') return <GstHelperConnect />;
   if (loading && !user)
     return (
       <div className="public-site" style={{ display: 'grid', placeItems: 'center' }} role="status">
@@ -586,7 +586,16 @@ export default function App() {
             <ProductForm initial={dialog.product} onDone={done} onCancel={close} />
           )}
           {dialog.type === 'payment' && (
-            <PaymentForm invoice={dialog.invoice} onDone={done} onCancel={close} />
+            <PaymentForm
+              invoice={dialog.invoice}
+              onDone={(message, invoice) => {
+                if (invoice.status === 'draft') {
+                  setDialog({ type: 'view', invoice });
+                  notify(message);
+                } else done(message);
+              }}
+              onCancel={close}
+            />
           )}
           {dialog.type === 'stock' && (
             <StockForm product={dialog.product} onDone={done} onCancel={close} />

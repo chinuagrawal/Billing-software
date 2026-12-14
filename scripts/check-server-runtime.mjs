@@ -17,14 +17,17 @@ const key = await client.getSigningKey('runtime-test');
 const payload = Buffer.from('billing-runtime-compatibility-check');
 assert(verify('RSA-SHA256', payload, key.getPublicKey(), sign('RSA-SHA256', payload, privateKey)));
 console.log('JWKS key conversion and RSA verification OK');
-for (const route of ['command', 'account', 'gstin', 'gst-helper']) {
+for (const route of ['command', 'account', 'gstin', 'gst-helper', 'draft-share']) {
   const { default: handler } = await import(`../api/${route}.js`);
   for (const [method, expected] of [
     ['GET', 405],
     ['POST', 401],
   ]) {
     const response = { statusCode: 200, setHeader() {}, end() {} };
-    await handler({ method, headers: {} }, response);
+    await handler(
+      { method, headers: {}, ...(route === 'draft-share' ? { body: {} } : {}) },
+      response,
+    );
     if (response.statusCode !== expected)
       throw new Error(`${route}: expected ${expected}, received ${response.statusCode}`);
   }

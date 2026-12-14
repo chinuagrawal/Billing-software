@@ -39,6 +39,15 @@ The app opens in a clearly labelled **demo workspace** when Firebase is not conf
 - Business/bank/UPI/terms settings and complete JSON backup download.
 - Firebase phone OTP sign-in with reCAPTCHA, resend cooldown and per-account Firestore data isolation. Email sign-in remains available for existing accounts.
 - Server-side financial validation, verified/revocation-checked authentication, transactional SKU reservations, and idempotent write requests.
+- Revocable live draft links showing the current saved draft, payment transactions, remaining balance and any extra-payment credit without client sign-in.
+
+### Live draft links
+
+Open a saved cloud draft and select **Create live draft link**, then **Copy live link**. Share that link with the customer once. It reads the latest saved draft and its receipts, refreshing every 30 seconds while open and when the client returns to the page. Private unfinished edits stay private until saved. Recording a payment returns you to the draft view so the link controls are readily available.
+
+Anyone holding the link can view that draft; **Stop sharing** disables the old link. Creating another link after stopping sharing generates a new token. Links are unavailable for issued or deleted invoices, changed customers and deleted accounts. The client page also offers the current draft PDF.
+
+The `/api/draft-share` endpoint uses the existing server-only Firebase credentials. No additional environment variables or public Firestore rules are needed. Authenticated owner requests manage links; public reads require a random 256-bit token. The URL fragment keeps the token out of normal page URLs and referrers. Server-only `draftLinks` documents store a token hash with the owner/draft lookup; `workspaces/{uid}/draftShares` stores the owner's active token. Public responses whitelist bill fields and that draft's receipts, excluding purchase costs, private notes, bank details and other workspace records. Responses are not cached.
 
 ## Connect Firebase
 

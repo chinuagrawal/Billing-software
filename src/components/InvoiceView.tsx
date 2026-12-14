@@ -7,6 +7,7 @@ import { Badge } from './ui';
 import { InvoiceDocument } from './InvoiceDocument';
 import { resolveTemplate } from '../lib/invoiceTemplates';
 import { InvoiceFileActions } from './InvoiceFileActions';
+import { DraftShareActions } from './DraftShareActions';
 import { invoiceFilename } from '../lib/invoiceFiles';
 import { draftUpdateDate } from '../lib/draftItemHistory';
 export function InvoiceView({
@@ -115,6 +116,7 @@ export function InvoiceView({
       <div className="no-print">
         <InvoiceFileActions invoice={i} template={template} sample={mode === 'demo'} />
       </div>
+      {i.status === 'draft' && <DraftShareActions key={i.id} invoiceId={i.id} />}
       <section className="invoice-payment-summary no-print" aria-label="Private payment summary">
         <small>
           {i.status === 'draft'

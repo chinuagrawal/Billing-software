@@ -3411,3 +3411,24 @@ tbody tr:hover {
 .invoice-resume-banner strong, .invoice-resume-banner span { display: block; }
 .invoice-resume-banner span { margin-top: 4px; font-size: 12px; color: #687764; }
 .invoice-editing-note { font-size: 12px; }
+
+.draft-share-actions { margin: 0 24px 16px; padding: 16px; border: 1px solid #dfe5d9; border-radius: 10px; background: #f6f8f2; }
+.draft-share-actions p { margin: 6px 0 12px; line-height: 1.6; }
+.draft-share-actions label { display: block; margin-bottom: 10px; font-weight: 600; }
+.draft-share-actions input { display: block; width: 100%; margin-top: 6px; background: white; }
+.draft-share-buttons { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.draft-share-buttons a { text-decoration: none; }
+.shared-draft-shell { max-width: 1000px; margin: 0 auto; padding: 24px; }
+.shared-draft-header, .shared-draft-header > div { display: flex; align-items: center; gap: 12px; }
+.shared-draft-header { justify-content: space-between; margin-bottom: 28px; }
+.shared-draft-header p { margin: 4px 0 0; color: #687764; }
+.shared-draft-info h1 { font-size: 24px; margin-bottom: 8px; }
+.shared-draft-info p { color: #687764; margin-bottom: 20px; }
+.shared-draft-balances { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.shared-draft-balances > div { padding: 18px; background: white; border: 1px solid #e0e5dc; border-radius: 10px; }
+.shared-draft-balances strong { display: block; font-size: 24px; margin-top: 8px; }
+.shared-draft-payments { padding: 18px; margin-bottom: 20px; background: white; border: 1px solid #e0e5dc; border-radius: 10px; }
+.shared-draft-payments h2 { font-size: 17px; margin-bottom: 14px; }
+.shared-draft-shell .invoice-paper { margin-inline: auto; }
+.shared-draft-footer { margin-top: 24px; color: #687764; text-align: center; }
+@media(max-width: 600px) { .shared-draft-shell { padding: 16px; } .draft-share-actions { margin-inline: 16px; } }

@@ -393,7 +393,7 @@ export function PaymentForm({
   onCancel,
 }: {
   invoice?: Invoice;
-  onDone: (s: string) => void;
+  onDone: (s: string, invoice: Invoice) => void;
   onCancel: () => void;
 }) {
   const { data, execute } = useStore();
@@ -428,7 +428,7 @@ export function PaymentForm({
               reference,
             },
           });
-          onDone('Payment recorded. Invoice balance updated.');
+          onDone('Payment recorded. Invoice balance updated.', selected);
         } catch (e) {
           setError((e as Error).message);
         } finally {

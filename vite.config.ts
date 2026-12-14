@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import commandHandler from './server/http/command';
 import accountHandler from './server/http/account';
+import draftShareHandler from './server/http/draft-share';
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
@@ -19,6 +20,9 @@ export default defineConfig(({ mode }) => ({
         }
         server.middlewares.use('/api/command', (req, res) => {
           void commandHandler(req, res);
+        });
+        server.middlewares.use('/api/draft-share', (req, res) => {
+          void draftShareHandler(req, res);
         });
         server.middlewares.use('/api/account', (req, res) => {
           void accountHandler(req, res);
