@@ -3431,4 +3431,14 @@ tbody tr:hover {
 .shared-draft-payments h2 { font-size: 17px; margin-bottom: 14px; }
 .shared-draft-shell .invoice-paper { margin-inline: auto; }
 .shared-draft-footer { margin-top: 24px; color: #687764; text-align: center; }
+.shared-draft-history { padding: 18px; margin-bottom: 20px; background: white; border: 1px solid #e0e5dc; border-radius: 10px; }
+.shared-draft-history h2 { margin: 0 0 8px; font-size: 17px; }
+.shared-draft-history > p { margin: 0 0 14px; color: #687764; }
+.shared-draft-history details { padding: 12px 0; border-top: 1px solid #e0e5dc; }
+.shared-draft-history summary { cursor: pointer; font-weight: 600; line-height: 1.6; }
+.shared-draft-history ul { list-style: none; margin: 12px 0 0; padding: 0; }
+.shared-draft-history li { display: flex; align-items: baseline; gap: 10px; margin-top: 8px; overflow-wrap: anywhere; }
+.draft-history-action { flex-shrink: 0; padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 600; }
+.draft-history-action.added { background: #edf5e8; color: #315636; }
+.draft-history-action.removed { background: #fff0e9; color: #984526; }
 @media(max-width: 600px) { .shared-draft-shell { padding: 16px; } .draft-share-actions { margin-inline: 16px; } }

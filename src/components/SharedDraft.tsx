@@ -158,6 +158,34 @@ export function SharedDraft({ token }: { token: string }) {
               <p>No payments recorded yet.</p>
             )}
           </section>
+          <section className="shared-draft-history" aria-label="Draft item history">
+            <h2>Draft item history</h2>
+            <p>Saved item additions and removals, newest first.</p>
+            {statement.itemHistory?.length ? (
+              statement.itemHistory.map((update, index) => (
+                <details key={update.id} open={index === 0 || undefined}>
+                  <summary>
+                    {index === 0 ? 'Latest update · ' : ''}
+                    <time dateTime={update.at}>{draftUpdateDate(update.at)}</time>
+                  </summary>
+                  <ul>
+                    {update.changes.map((change, itemIndex) => (
+                      <li key={itemIndex}>
+                        <span className={`draft-history-action ${change.action}`}>
+                          {change.action === 'added' ? 'Added' : 'Removed'}
+                        </span>
+                        <span>
+                          {change.quantity} {change.unit} · {change.name}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ))
+            ) : (
+              <p>No saved item changes recorded yet.</p>
+            )}
+          </section>
           <InvoiceFileActions
             invoice={invoice}
             template={resolveTemplate(invoice.business.invoiceTemplate)}

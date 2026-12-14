@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { Firestore } from 'firebase-admin/firestore';
-import type { Invoice, Payment } from '../src/types.js';
+import type { Audit, DraftItemUpdate, Invoice, Payment } from '../src/types.js';
 import type { DraftStatement } from '../src/lib/draftSharing.js';
 
 export class DraftShareError extends Error {
@@ -15,9 +15,35 @@ const unavailable = () =>
   new DraftShareError(404, 'This draft link is unavailable. Ask the business for a current link.');
 export const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 
-// Return only the customer-facing bill and its receipts. Internal costs, audit logs,
+function publicItemUpdate(update: DraftItemUpdate): DraftItemUpdate {
+  return {
+    id: update.id,
+    at: update.at,
+    changes: update.changes.map(({ name, unit, quantity, action }) => ({
+      name,
+      unit,
+      quantity,
+      action,
+    })),
+  };
+}
+
+// Return only the customer-facing bill, receipts and item changes. Internal costs, audit logs,
 // private notes, other customers and account credentials never enter this response.
-export function draftStatement(invoice: Invoice, payments: Payment[]): DraftStatement {
+export function draftStatement(
+  invoice: Invoice,
+  payments: Payment[],
+  audit: Audit[] = [],
+): DraftStatement {
+  const updates = [
+    ...(invoice.lastDraftItemUpdate ? [invoice.lastDraftItemUpdate] : []),
+    ...audit.flatMap(({ draftItemUpdate }) =>
+      draftItemUpdate?.invoiceId === invoice.id ? [draftItemUpdate] : [],
+    ),
+  ];
+  const itemHistory = [
+    ...new Map(updates.map((update) => [update.id, publicItemUpdate(update)])).values(),
+  ].sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id));
   return {
     invoice: {
       id: 'shared-draft',
@@ -69,19 +95,14 @@ export function draftStatement(invoice: Invoice, payments: Payment[]): DraftStat
       })),
       ...(invoice.lastDraftItemUpdate
         ? {
-            lastDraftItemUpdate: {
-              id: invoice.lastDraftItemUpdate.id,
-              at: invoice.lastDraftItemUpdate.at,
-              changes: invoice.lastDraftItemUpdate.changes.map(
-                ({ name, unit, quantity, action }) => ({ name, unit, quantity, action }),
-              ),
-            },
+            lastDraftItemUpdate: publicItemUpdate(invoice.lastDraftItemUpdate),
           }
         : {}),
     },
     payments: payments
       .map(({ id, date, method, amount, reference }) => ({ id, date, method, amount, reference }))
       .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)),
+    itemHistory,
     checkedAt: new Date().toISOString(),
   };
 }
@@ -153,9 +174,13 @@ export async function readSharedDraft(database: Firestore, token: string) {
     const payments = await tx.get(
       root.collection('payments').where('invoiceId', '==', link.invoiceId),
     );
+    const history = await tx.get(
+      root.collection('audit').where('draftItemUpdate.invoiceId', '==', link.invoiceId),
+    );
     return draftStatement(
       invoice,
       payments.docs.map((doc) => doc.data() as Payment),
+      history.docs.map((doc) => doc.data() as Audit),
     );
   });
 }

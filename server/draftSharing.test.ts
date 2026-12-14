@@ -27,7 +27,10 @@ function fixture() {
                 .filter(
                   ([path, data]) =>
                     path.startsWith(reference.path + '/') &&
-                    data[reference.field] === reference.value,
+                    reference.field
+                      .split('.')
+                      .reduce((value: any, field: string) => value?.[field], data) ===
+                      reference.value,
                 )
                 .map(([, data]) => ({ data: () => structuredClone(data) })),
             };
@@ -99,6 +102,62 @@ describe('Live draft sharing', () => {
     expect(await manageDraftShare(database, 'owner', 'draft1', 'status')).toEqual({ token: null });
     const second = await manageDraftShare(database, 'owner', 'draft1', 'create');
     expect(second.token).not.toBe(first.token);
+  });
+  it('shares the full dated item history for only this draft, without private audit fields or duplicate updates', async () => {
+    const { database, records, invoice } = fixture();
+    const older = {
+      id: 'older',
+      at: '2026-12-01T10:00:00.000Z',
+      changes: [{ name: 'Cotton bags', unit: 'PCS', quantity: 10, action: 'added' as const }],
+    };
+    const latest = {
+      id: 'latest',
+      at: '2026-12-14T10:00:00.000Z',
+      changes: [{ name: 'Cotton bags', unit: 'PCS', quantity: 2, action: 'removed' as const }],
+    };
+    records.set('workspaces/owner/invoices/draft1', { ...invoice, lastDraftItemUpdate: latest });
+    for (const update of [older, latest]) {
+      records.set(`workspaces/owner/audit/${update.id}`, {
+        id: update.id,
+        at: update.at,
+        action: 'Draft items updated',
+        detail: 'PRIVATE AUDIT DETAIL',
+        draftItemUpdate: {
+          ...update,
+          invoiceId: 'draft1',
+          internal: 'PRIVATE NESTED FIELD',
+          changes: update.changes.map((change) => ({ ...change, costTotal: 999 })),
+        },
+      });
+    }
+    records.set('workspaces/owner/audit/other-draft', {
+      draftItemUpdate: { ...older, id: 'other-draft', invoiceId: 'other-draft' },
+    });
+    records.set('workspaces/other-owner/audit/other-owner', {
+      draftItemUpdate: { ...older, id: 'other-owner', invoiceId: 'draft1' },
+    });
+    const { token } = await manageDraftShare(database, 'owner', 'draft1', 'create');
+    const statement = await readSharedDraft(database, token!);
+    expect(statement.itemHistory).toEqual([latest, older]);
+    expect(JSON.stringify(statement)).not.toContain('PRIVATE');
+    expect(JSON.stringify(statement.itemHistory)).not.toMatch(/invoiceId|costTotal|internal/);
+    const next = { ...latest, id: 'next', at: '2026-12-14T11:00:00.000Z' };
+    records.set('workspaces/owner/invoices/draft1', { ...invoice, lastDraftItemUpdate: next });
+    expect((await readSharedDraft(database, token!)).itemHistory).toEqual([next, latest, older]);
+  });
+  it('returns empty history for older drafts and retains a snapshot update when no audit entry exists', async () => {
+    const { database, records, invoice } = fixture();
+    delete invoice.lastDraftItemUpdate;
+    records.set('workspaces/owner/invoices/draft1', invoice);
+    const { token } = await manageDraftShare(database, 'owner', 'draft1', 'create');
+    expect((await readSharedDraft(database, token!)).itemHistory).toEqual([]);
+    const update = {
+      id: 'snapshot',
+      at: '2026-12-14T10:00:00.000Z',
+      changes: [{ name: 'Cotton bags', unit: 'PCS', quantity: 1, action: 'added' as const }],
+    };
+    records.set('workspaces/owner/invoices/draft1', { ...invoice, lastDraftItemUpdate: update });
+    expect((await readSharedDraft(database, token!)).itemHistory).toEqual([update]);
   });
   it('denies other owners, mismatched customers, issued bills, missing invoices and deleting accounts', async () => {
     const { database, records, invoice } = fixture();

@@ -1,7 +1,8 @@
-import type { Invoice, Payment } from '../types';
+import type { DraftItemUpdate, Invoice, Payment } from '../types';
 export interface DraftStatement {
   invoice: Invoice;
   payments: Pick<Payment, 'id' | 'date' | 'method' | 'amount' | 'reference'>[];
+  itemHistory: DraftItemUpdate[];
   checkedAt: string;
 }
 export function draftShareUrl(token: string) {

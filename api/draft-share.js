@@ -202,7 +202,28 @@ var DraftShareError = class extends Error {
 };
 var unavailable = () => new DraftShareError(404, "This draft link is unavailable. Ask the business for a current link.");
 var tokenHash = (token) => createHash("sha256").update(token).digest("hex");
-function draftStatement(invoice2, payments) {
+function publicItemUpdate(update) {
+  return {
+    id: update.id,
+    at: update.at,
+    changes: update.changes.map(({ name, unit, quantity, action }) => ({
+      name,
+      unit,
+      quantity,
+      action
+    }))
+  };
+}
+function draftStatement(invoice2, payments, audit = []) {
+  const updates = [
+    ...invoice2.lastDraftItemUpdate ? [invoice2.lastDraftItemUpdate] : [],
+    ...audit.flatMap(
+      ({ draftItemUpdate }) => draftItemUpdate?.invoiceId === invoice2.id ? [draftItemUpdate] : []
+    )
+  ];
+  const itemHistory = [
+    ...new Map(updates.map((update) => [update.id, publicItemUpdate(update)])).values()
+  ].sort((a, b) => b.at.localeCompare(a.at) || a.id.localeCompare(b.id));
   return {
     invoice: {
       id: "shared-draft",
@@ -253,16 +274,11 @@ function draftStatement(invoice2, payments) {
         gst
       })),
       ...invoice2.lastDraftItemUpdate ? {
-        lastDraftItemUpdate: {
-          id: invoice2.lastDraftItemUpdate.id,
-          at: invoice2.lastDraftItemUpdate.at,
-          changes: invoice2.lastDraftItemUpdate.changes.map(
-            ({ name, unit, quantity, action }) => ({ name, unit, quantity, action })
-          )
-        }
+        lastDraftItemUpdate: publicItemUpdate(invoice2.lastDraftItemUpdate)
       } : {}
     },
     payments: payments.map(({ id: id2, date: date2, method, amount: amount2, reference }) => ({ id: id2, date: date2, method, amount: amount2, reference })).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id)),
+    itemHistory,
     checkedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
 }
@@ -319,9 +335,13 @@ async function readSharedDraft(database, token) {
     const payments = await tx.get(
       root.collection("payments").where("invoiceId", "==", link.invoiceId)
     );
+    const history = await tx.get(
+      root.collection("audit").where("draftItemUpdate.invoiceId", "==", link.invoiceId)
+    );
     return draftStatement(
       invoice2,
-      payments.docs.map((doc) => doc.data())
+      payments.docs.map((doc) => doc.data()),
+      history.docs.map((doc) => doc.data())
     );
   });
 }

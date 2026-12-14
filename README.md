@@ -43,7 +43,7 @@ The app opens in a clearly labelled **demo workspace** when Firebase is not conf
 
 ### Live draft links
 
-Open a saved cloud draft and select **Create live draft link**, then **Copy live link**. Share that link with the customer once. It reads the latest saved draft and its receipts, refreshing every 30 seconds while open and when the client returns to the page. Private unfinished edits stay private until saved. Recording a payment returns you to the draft view so the link controls are readily available.
+Open a saved cloud draft and select **Create live draft link**, then **Copy live link**. Share that link with the customer once. It reads the latest saved draft, its receipts and the recorded item history, refreshing every 30 seconds while open and when the client returns to the page. The history shows dated additions and removals, newest first, with older updates expandable. Private unfinished edits stay private until saved. Recording a payment returns you to the draft view so the link controls are readily available.
 
 Anyone holding the link can view that draft; **Stop sharing** disables the old link. Creating another link after stopping sharing generates a new token. Links are unavailable for issued or deleted invoices, changed customers and deleted accounts. The client page also offers the current draft PDF.
 
